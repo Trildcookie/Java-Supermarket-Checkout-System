@@ -1,0 +1,104 @@
+# ── R1/R2: Manager setup — users, categories, items ───────────
+login ceo 123456789
+registercashier Alice Dupont alice pass1
+registercustomer Bob Normal bob pass2
+registercustomer Eve Prime eve pass3
+registercustomer Max Platinum max pass4
+addcategory Fruit false
+addcategory Dairy true
+addcategory Meat true
+additem apple Fruit 2 1 50
+additem milk Dairy 3 1 10
+additem steak Meat 15 1 20
+# Set low stock threshold: alert managers when milk drops to 3 or below
+setthreshold milk 3
+showinventory
+logout
+
+# ── R4: Normal checkout — payment by card ──────────────────────
+login alice pass1
+startcheckout bob
+scanitem apple 3
+# bill = 3 * 2 = 6.0
+computebill
+pay 1 1234
+logout
+
+# ── R6/R6b: Category discount set by manager ───────────────────
+login ceo 123456789
+setcategorydiscount Dairy 20
+logout
+
+# ── R4+R6: Checkout with category discount ────────────────────
+login alice pass1
+startcheckout bob
+scanitem milk 2
+# bill = 2 * 3 * 0.8 = 4.8
+computebill
+pay 2 5678
+logout
+
+# ── R5: Customer subscribes to Prime plan ─────────────────────
+login eve pass3
+subscribetoplan Prime 3 9012
+logout
+
+# ── R5b: Prime plan — 20% off if total >= 50 ─────────────────
+login alice pass1
+startcheckout eve
+scanitem steak 4
+# subtotal = 60 >= 50, prime gives 20% off → 48.0
+computebill
+pay 1 1234
+logout
+
+# ── R5b: Prime plan — no discount if total < 50 ──────────────
+login alice pass1
+startcheckout eve
+scanitem apple 3
+# subtotal = 6 < 50, no discount → 6.0
+computebill
+pay 1 1234
+logout
+
+# ── R7/R8: Checkout with delivery (weight < 10kg, flat €15 fee) ─
+# Customer requests delivery and sets distance
+login eve pass3
+requestdelivery
+setdistance 20
+logout
+login alice pass1
+startcheckout eve
+scanitem apple 2
+# bill = 2*2 + 15 delivery = 19.0 (prime no discount, total < 50)
+computebill
+pay 1 1234
+logout
+
+# ── R9: Trigger low stock alert on milk ───────────────────────
+# milk stock = 10 - 2 = 8, threshold = 3, need to buy 6 more to drop to 2
+login alice pass1
+startcheckout bob
+scanitem milk 6
+# milk will drop to 2 which is below threshold of 3 → alert fired
+computebill
+pay 2 5678
+logout
+
+# ── R9: Manager checks low stock alerts ───────────────────────
+login ceo 123456789
+showalerts
+showinventory
+showrevenue
+logout
+
+# ── Error cases ───────────────────────────────────────────────
+login alice pass1
+startcheckout bob
+scanitem apple 1
+# Wrong PIN
+pay 1 wrongpin
+# Unknown item
+scanitem ghost 1
+endcheckout
+logout
